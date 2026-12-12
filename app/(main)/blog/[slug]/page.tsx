@@ -8,14 +8,24 @@ import { getAcademicYear } from "@/lib/utils"; // 1. IMPORT THE UTILITY
 
 const SUPABASE_IMAGE_URL = "https://tauhscbkagspofmfbqlx.supabase.co/storage/v1/object/public/website-images";
 
+export const runtime = "edge";
+
 // DYNAMICALLY GENERATE PATHS FROM SUPABASE
 export async function generateStaticParams() {
-  const supabase = createClient();
-  const { data: blogs } = await supabase.from("blogs").select("slug");
-  
-  return blogs?.map((post) => ({
-    slug: post.slug,
-  })) || [];
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return [];
+  }
+  try {
+    const supabase = createClient();
+    const { data: blogs } = await supabase.from("blogs").select("slug");
+    
+    return blogs?.map((post) => ({
+      slug: post.slug,
+    })) || [];
+  } catch (err) {
+    console.warn("Skipping blog static params generation:", err);
+    return [];
+  }
 }
 
 // MAKE COMPONENT ASYNC TO FETCH DATA

@@ -3,7 +3,6 @@ import { createClient } from "@/lib/supabase-client";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://vidhyarthisewa.org";
-  const supabase = createClient();
 
   // 1. Static high-priority pages
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -53,44 +52,50 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // 2. Fetch all colleges from Supabase dynamically (applicable for all present and future colleges)
   let collegeRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const { data: colleges } = await supabase
-      .from("colleges")
-      .select("slug, created_at");
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    try {
+      const supabase = createClient();
+      const { data: colleges } = await supabase
+        .from("colleges")
+        .select("slug, created_at");
 
-    if (colleges && colleges.length > 0) {
-      collegeRoutes = colleges
-        .filter((c) => Boolean(c.slug))
-        .map((college) => ({
-          url: `${baseUrl}/colleges/${college.slug}/`,
-          lastModified: college.created_at ? new Date(college.created_at) : new Date(),
-          changeFrequency: "weekly",
-          priority: 0.9,
-        }));
+      if (colleges && colleges.length > 0) {
+        collegeRoutes = colleges
+          .filter((c) => Boolean(c.slug))
+          .map((college) => ({
+            url: `${baseUrl}/colleges/${college.slug}/`,
+            lastModified: college.created_at ? new Date(college.created_at) : new Date(),
+            changeFrequency: "weekly",
+            priority: 0.9,
+          }));
+      }
+    } catch (err) {
+      console.error("Error generating college sitemap:", err);
     }
-  } catch (err) {
-    console.error("Error generating college sitemap:", err);
   }
 
   // 3. Fetch all courses dynamically
   let courseRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const { data: courses } = await supabase
-      .from("courses")
-      .select("slug, id, created_at");
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    try {
+      const supabase = createClient();
+      const { data: courses } = await supabase
+        .from("courses")
+        .select("slug, id, created_at");
 
-    if (courses && courses.length > 0) {
-      courseRoutes = courses
-        .filter((c) => Boolean(c.slug || c.id))
-        .map((course) => ({
-          url: `${baseUrl}/courses/${course.slug || course.id}/`,
-          lastModified: course.created_at ? new Date(course.created_at) : new Date(),
-          changeFrequency: "weekly",
-          priority: 0.85,
-        }));
+      if (courses && courses.length > 0) {
+        courseRoutes = courses
+          .filter((c) => Boolean(c.slug || c.id))
+          .map((course) => ({
+            url: `${baseUrl}/courses/${course.slug || course.id}/`,
+            lastModified: course.created_at ? new Date(course.created_at) : new Date(),
+            changeFrequency: "weekly",
+            priority: 0.85,
+          }));
+      }
+    } catch (err) {
+      console.error("Error generating course sitemap:", err);
     }
-  } catch (err) {
-    console.error("Error generating course sitemap:", err);
   }
 
   return [...staticRoutes, ...collegeRoutes, ...courseRoutes];
