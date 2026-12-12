@@ -13,12 +13,20 @@ export const runtime = "edge";
 
 // 1. DYNAMICALLY GENERATE STATIC PARAMS FROM SUPABASE
 export async function generateStaticParams() {
-  const supabase = createClient();
-  const { data: colleges } = await supabase.from("colleges").select("slug");
-  
-  return (colleges || []).filter(c => Boolean(c.slug)).map((college) => ({
-    slug: college.slug,
-  }));
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return [];
+  }
+  try {
+    const supabase = createClient();
+    const { data: colleges } = await supabase.from("colleges").select("slug");
+    
+    return (colleges || []).filter(c => Boolean(c.slug)).map((college) => ({
+      slug: college.slug,
+    }));
+  } catch (err) {
+    console.warn("Skipping college static params generation:", err);
+    return [];
+  }
 }
 
 // 2. DYNAMIC SEO & AEO METADATA
