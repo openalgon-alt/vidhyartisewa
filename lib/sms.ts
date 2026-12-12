@@ -1,4 +1,6 @@
-const OTP_SECRET = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.OTP_SECRET || "vidhyarthi-sewa-otp-secret-key-2026";
+function getOtpSecret(): string {
+  return process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.OTP_SECRET || "vidhyarthi-sewa-otp-secret-key-2026";
+}
 
 /**
  * Computes an HMAC-SHA256 hex digest using Web Crypto API (compatible with Node 20+ and Cloudflare Edge Runtime).
@@ -148,7 +150,7 @@ export async function createVerificationToken(
   const expiresAt = Date.now() + expiresInMinutes * 60 * 1000;
   const canonicalPhone = getCanonicalPhone(phone);
   const data = `${canonicalPhone}:${otp.trim()}:${expiresAt}`;
-  const hash = await hmacSha256Hex(OTP_SECRET, data);
+  const hash = await hmacSha256Hex(getOtpSecret(), data);
   const token = `${expiresAt}.${hash}`;
   return { token, expiresAt };
 }
@@ -172,7 +174,7 @@ export async function verifyOTPToken(
 
   const canonicalPhone = getCanonicalPhone(phone);
   const data = `${canonicalPhone}:${otp.trim()}:${expiresAt}`;
-  const expectedHash = await hmacSha256Hex(OTP_SECRET, data);
+  const expectedHash = await hmacSha256Hex(getOtpSecret(), data);
 
   if (constantTimeEqual(hash, expectedHash)) {
     return { valid: true };
@@ -188,7 +190,7 @@ export async function createVerifiedSignature(phone: string, expiresInMinutes: n
   const expiresAt = Date.now() + expiresInMinutes * 60 * 1000;
   const canonicalPhone = getCanonicalPhone(phone);
   const data = `${canonicalPhone}:VERIFIED:${expiresAt}`;
-  const hash = await hmacSha256Hex(OTP_SECRET, data);
+  const hash = await hmacSha256Hex(getOtpSecret(), data);
   return `${expiresAt}.${hash}`;
 }
 
@@ -203,7 +205,7 @@ export async function checkVerifiedSignature(phone: string, signature: string): 
 
   const canonicalPhone = getCanonicalPhone(phone);
   const data = `${canonicalPhone}:VERIFIED:${expiresAt}`;
-  const expectedHash = await hmacSha256Hex(OTP_SECRET, data);
+  const expectedHash = await hmacSha256Hex(getOtpSecret(), data);
 
   return constantTimeEqual(hash, expectedHash);
 }

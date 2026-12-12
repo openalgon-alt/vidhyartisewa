@@ -3,18 +3,21 @@ import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "edge";
 
-const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "https://tauhscbkagspofmfbqlx.supabase.co";
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+function getSupabaseServer() {
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "https://tauhscbkagspofmfbqlx.supabase.co";
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 
-const supabaseServer = createClient(supabaseUrl, supabaseServiceKey, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-  },
-});
+  return createClient(supabaseUrl, supabaseServiceKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+}
 
 export async function GET(req: NextRequest) {
   try {
+    const supabaseServer = getSupabaseServer();
     const [leadsRes, callbacksRes] = await Promise.all([
       supabaseServer.from("leads").select("*").order("created_at", { ascending: false }),
       supabaseServer.from("callbacks").select("*").order("created_at", { ascending: false }),
@@ -33,6 +36,7 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
+    const supabaseServer = getSupabaseServer();
     const { id, ids, status, table = "leads" } = await req.json();
 
     if (ids && Array.isArray(ids)) {
@@ -56,6 +60,7 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const supabaseServer = getSupabaseServer();
     const { id, ids, table = "leads" } = await req.json();
 
     if (ids && Array.isArray(ids)) {
