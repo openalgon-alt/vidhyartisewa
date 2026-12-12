@@ -9,6 +9,7 @@ const SUPABASE_IMAGE_URL = "https://tauhscbkagspofmfbqlx.supabase.co/storage/v1/
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const dynamicParams = true;
+export const runtime = "edge";
 
 // 1. DYNAMICALLY GENERATE STATIC PARAMS FROM SUPABASE
 export async function generateStaticParams() {

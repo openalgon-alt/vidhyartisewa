@@ -8,6 +8,7 @@ import {
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+export const runtime = "edge";
 
 const CANONICAL_URL = "https://vidhyarthisewa.org/nepal/nursing-scholarships-india";
 const OG_IMAGE = "https://tauhscbkagspofmfbqlx.supabase.co/storage/v1/object/public/website-images/colleges/sparsh-college.jpg";

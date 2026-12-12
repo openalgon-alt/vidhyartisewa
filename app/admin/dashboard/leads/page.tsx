@@ -8,11 +8,6 @@ import {
   Phone, GraduationCap, Calendar, Trash2, Eye, 
   X, MapPin, BookOpen, Building2, MessageSquare, Loader2, Download, CheckCircle2, Circle, Search, Award
 } from "lucide-react";
-import { 
-  getAdminLeadsAndCallbacks, 
-  toggleAdminStatus, 
-  deleteAdminRecord 
-} from "@/app/actions/leads";
 
 export default function AdminLeadsPage() {
   const [activeTab, setActiveTab] = useState<"leads" | "callbacks">("leads");
@@ -40,25 +35,18 @@ export default function AdminLeadsPage() {
   async function fetchData() {
     setIsLoading(true);
     try {
-      // 1. Try Next.js Server Action with Service Role Key (bypasses RLS)
-      const res = await getAdminLeadsAndCallbacks();
-      if (res.success && res.leads) {
-        setLeads(res.leads);
-        setCallbacks(res.callbacks || []);
+      // Fetch via Edge-compatible Admin API endpoint (bypasses RLS via Service Role Key)
+      const apiRes = await fetch("/api/admin/leads");
+      const apiData = await apiRes.json();
+      if (apiRes.ok && apiData?.success) {
+        setLeads(apiData.leads || []);
+        setCallbacks(apiData.callbacks || []);
       } else {
-        // 2. Fallback to API endpoint /api/admin/leads
-        const apiRes = await fetch("/api/admin/leads");
-        const apiData = await apiRes.json();
-        if (apiData?.success) {
-          setLeads(apiData.leads || []);
-          setCallbacks(apiData.callbacks || []);
-        } else {
-          // 3. Fallback to client Supabase
-          const { data: leadsData } = await supabase.from("leads").select("*").order("created_at", { ascending: false });
-          setLeads(leadsData || []);
-          const { data: callbacksData } = await supabase.from("callbacks").select("*").order("created_at", { ascending: false });
-          setCallbacks(callbacksData || []);
-        }
+        // Fallback to client Supabase
+        const { data: leadsData } = await supabase.from("leads").select("*").order("created_at", { ascending: false });
+        setLeads(leadsData || []);
+        const { data: callbacksData } = await supabase.from("callbacks").select("*").order("created_at", { ascending: false });
+        setCallbacks(callbacksData || []);
       }
     } catch (err) {
       console.error("Error fetching admin leads/callbacks:", err);
@@ -108,7 +96,7 @@ export default function AdminLeadsPage() {
     });
   }, [leads, leadCategoryFilter, searchQuery]);
 
-  // --- Status Update Logic (Using Service Role Server Action) ---
+  // --- Status Update Logic (Using Service Role API Route) ---
   async function toggleStatus(id: string, currentStatus: string, table: "leads" | "callbacks") {
     setIsUpdating(id);
     const newStatus = currentStatus === "contacted" ? "pending" : "contacted";
@@ -121,14 +109,13 @@ export default function AdminLeadsPage() {
     }
 
     try {
-      const res = await toggleAdminStatus(id, currentStatus, table);
-      if (!res.success) {
-        // Fallback to API route
-        await fetch("/api/admin/leads", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, status: newStatus, table }),
-        });
+      const res = await fetch("/api/admin/leads", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status: newStatus, table }),
+      });
+      if (!res.ok) {
+        throw new Error("API status update failed");
       }
     } catch (err: any) {
       console.error("Failed to update status:", err);
@@ -144,13 +131,13 @@ export default function AdminLeadsPage() {
   async function handleDelete(id: string, table: "leads" | "callbacks") {
     if (!confirm(`Are you sure you want to delete this?`)) return;
     try {
-      const res = await deleteAdminRecord(id, table);
-      if (!res.success) {
-        await fetch("/api/admin/leads", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, table }),
-        });
+      const res = await fetch("/api/admin/leads", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, table }),
+      });
+      if (!res.ok) {
+        throw new Error("API delete failed");
       }
       fetchData(); 
     } catch (err: any) {

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateOTP, createVerificationToken, sendSMS, isNepalPhoneNumber, normalizeNepalPhone } from "@/lib/sms";
 
+export const runtime = "edge";
+
 // Simple in-memory rate limiting map: canonicalPhone -> timestamp[]
 const rateLimitMap = new Map<string, number[]>();
 
@@ -42,7 +44,7 @@ export async function POST(req: NextRequest) {
 
     // Generate 4-digit OTP
     const otp = generateOTP(4);
-    const { token: verificationToken, expiresAt } = createVerificationToken(phone, otp, 5);
+    const { token: verificationToken, expiresAt } = await createVerificationToken(phone, otp, 5);
 
     // Dispatch SMS via available gateway (Sparrow SMS prioritized for Nepal)
     const sendRes = await sendSMS(phone, otp);

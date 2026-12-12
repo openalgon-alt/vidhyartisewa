@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyOTPToken, createVerifiedSignature } from "@/lib/sms";
 
+export const runtime = "edge";
+
 export async function POST(req: NextRequest) {
   try {
     const { phone, otp, verificationToken } = await req.json();
@@ -12,7 +14,7 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
 
-    const verification = verifyOTPToken(phone, otp, verificationToken);
+    const verification = await verifyOTPToken(phone, otp, verificationToken);
 
     if (!verification.valid) {
       return NextResponse.json({ 
@@ -22,7 +24,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Generate signed proof of phone verification
-    const verifiedSignature = createVerifiedSignature(phone, 60);
+    const verifiedSignature = await createVerifiedSignature(phone, 60);
 
     return NextResponse.json({
       success: true,

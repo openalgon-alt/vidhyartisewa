@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkSparrowCredit, sendSparrowSMS, normalizeNepalPhone } from "@/lib/sms";
 
+export const runtime = "edge";
+
 /**
  * Diagnostic & Testing Route for Sparrow SMS
  * GET /api/sms/test -> Checks Sparrow SMS Token validity and remaining credits

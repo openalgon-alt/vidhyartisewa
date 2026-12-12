@@ -1,6 +1,34 @@
-import crypto from "crypto";
-
 const OTP_SECRET = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.OTP_SECRET || "vidhyarthi-sewa-otp-secret-key-2026";
+
+/**
+ * Computes an HMAC-SHA256 hex digest using Web Crypto API (compatible with Node 20+ and Cloudflare Edge Runtime).
+ */
+async function hmacSha256Hex(secret: string, data: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const key = await globalThis.crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await globalThis.crypto.subtle.sign("HMAC", key, encoder.encode(data));
+  return Array.from(new Uint8Array(signature))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/**
+ * Constant-time string comparison to avoid timing side channels.
+ */
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) {
+    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return mismatch === 0;
+}
 
 /**
  * Standard Sparrow SMS v2 Error Codes and friendly explanations
@@ -33,10 +61,11 @@ export function formatSparrowError(data: any): string {
  * Generates a cryptographically secure 4-digit OTP.
  */
 export function generateOTP(length: number = 4): string {
-  const digits = "0123456789";
+  const randomValues = new Uint32Array(length);
+  globalThis.crypto.getRandomValues(randomValues);
   let otp = "";
   for (let i = 0; i < length; i++) {
-    otp += digits[crypto.randomInt(0, 10)];
+    otp += String(randomValues[i] % 10);
   }
   return otp;
 }
@@ -111,11 +140,15 @@ function getCanonicalPhone(phone: string): string {
 /**
  * Generates a stateless HMAC verification token with expiration.
  */
-export function createVerificationToken(phone: string, otp: string, expiresInMinutes: number = 5): { token: string; expiresAt: number } {
+export async function createVerificationToken(
+  phone: string,
+  otp: string,
+  expiresInMinutes: number = 5
+): Promise<{ token: string; expiresAt: number }> {
   const expiresAt = Date.now() + expiresInMinutes * 60 * 1000;
   const canonicalPhone = getCanonicalPhone(phone);
   const data = `${canonicalPhone}:${otp.trim()}:${expiresAt}`;
-  const hash = crypto.createHmac("sha256", OTP_SECRET).update(data).digest("hex");
+  const hash = await hmacSha256Hex(OTP_SECRET, data);
   const token = `${expiresAt}.${hash}`;
   return { token, expiresAt };
 }
@@ -123,7 +156,11 @@ export function createVerificationToken(phone: string, otp: string, expiresInMin
 /**
  * Validates the HMAC verification token against the provided phone and OTP.
  */
-export function verifyOTPToken(phone: string, otp: string, token: string): { valid: boolean; reason?: string } {
+export async function verifyOTPToken(
+  phone: string,
+  otp: string,
+  token: string
+): Promise<{ valid: boolean; reason?: string }> {
   if (!token || !token.includes(".")) {
     return { valid: false, reason: "Invalid or missing token format." };
   }
@@ -135,15 +172,10 @@ export function verifyOTPToken(phone: string, otp: string, token: string): { val
 
   const canonicalPhone = getCanonicalPhone(phone);
   const data = `${canonicalPhone}:${otp.trim()}:${expiresAt}`;
-  const expectedHash = crypto.createHmac("sha256", OTP_SECRET).update(data).digest("hex");
+  const expectedHash = await hmacSha256Hex(OTP_SECRET, data);
 
-  try {
-    const isMatch = crypto.timingSafeEqual(Buffer.from(hash, "hex"), Buffer.from(expectedHash, "hex"));
-    if (isMatch) {
-      return { valid: true };
-    }
-  } catch (err) {
-    // Length mismatch or malformed hex
+  if (constantTimeEqual(hash, expectedHash)) {
+    return { valid: true };
   }
 
   return { valid: false, reason: "Incorrect OTP. Please enter the valid code." };
@@ -152,18 +184,18 @@ export function verifyOTPToken(phone: string, otp: string, token: string): { val
 /**
  * Creates a signed verification proof that phone was verified.
  */
-export function createVerifiedSignature(phone: string, expiresInMinutes: number = 60): string {
+export async function createVerifiedSignature(phone: string, expiresInMinutes: number = 60): Promise<string> {
   const expiresAt = Date.now() + expiresInMinutes * 60 * 1000;
   const canonicalPhone = getCanonicalPhone(phone);
   const data = `${canonicalPhone}:VERIFIED:${expiresAt}`;
-  const hash = crypto.createHmac("sha256", OTP_SECRET).update(data).digest("hex");
+  const hash = await hmacSha256Hex(OTP_SECRET, data);
   return `${expiresAt}.${hash}`;
 }
 
 /**
  * Validates a signed verification proof.
  */
-export function checkVerifiedSignature(phone: string, signature: string): boolean {
+export async function checkVerifiedSignature(phone: string, signature: string): Promise<boolean> {
   if (!signature || !signature.includes(".")) return false;
   const [expiresAtStr, hash] = signature.split(".");
   const expiresAt = parseInt(expiresAtStr, 10);
@@ -171,13 +203,9 @@ export function checkVerifiedSignature(phone: string, signature: string): boolea
 
   const canonicalPhone = getCanonicalPhone(phone);
   const data = `${canonicalPhone}:VERIFIED:${expiresAt}`;
-  const expectedHash = crypto.createHmac("sha256", OTP_SECRET).update(data).digest("hex");
+  const expectedHash = await hmacSha256Hex(OTP_SECRET, data);
 
-  try {
-    return crypto.timingSafeEqual(Buffer.from(hash, "hex"), Buffer.from(expectedHash, "hex"));
-  } catch {
-    return false;
-  }
+  return constantTimeEqual(hash, expectedHash);
 }
 
 /**
@@ -405,7 +433,7 @@ export async function sendSMS(phone: string, otp: string): Promise<{
   if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && (process.env.TWILIO_PHONE_NUMBER || process.env.TWILIO_MESSAGING_SERVICE_SID)) {
     try {
       const cleanPhone = phone.replace(/\s+/g, "");
-      const auth = Buffer.from(`${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`).toString("base64");
+      const auth = btoa(`${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`);
       const body = new URLSearchParams();
       body.append("To", cleanPhone.startsWith("+") ? cleanPhone : `+${cleanPhone}`);
       if (process.env.TWILIO_MESSAGING_SERVICE_SID) {

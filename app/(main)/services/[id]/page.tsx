@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowRight, CheckCircle, Compass, Building2, FileCheck, Brie
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase-client";
 
+export const runtime = "edge";
+
 const iconMap: Record<string, LucideIcon> = {
   Compass, Building2, FileCheck, Briefcase, Award, Home
 };

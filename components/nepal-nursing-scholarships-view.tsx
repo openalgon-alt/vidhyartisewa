@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase-client";
 import { formatPhoneNumber, cn } from "@/lib/utils";
-import { submitNepalNursingLead } from "@/app/actions/leads";
 
 // Course Model for the landing page
 export interface TargetCourse {
@@ -401,21 +400,15 @@ export function NepalNursingScholarshipsView({
         created_at: new Date().toISOString(),
       };
 
-      // 1. Try Next.js Server Action with Service Role Key (bypasses RLS)
-      let res = await submitNepalNursingLead(submissionPayload);
-
-      // 2. Resilient Fallback to API route if Server Action is blocked or fails
-      if (!res?.success) {
-        console.warn("Server action failed, trying /api/leads fallback:", res?.error);
-        const apiRes = await fetch("/api/leads", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(submissionPayload),
-        });
-        const apiData = await apiRes.json();
-        if (!apiData?.success) {
-          throw new Error(apiData?.error || res?.error || "Submission failed");
-        }
+      // Submit via Edge-compatible API route (uses Service Role Key on server to bypass RLS)
+      const apiRes = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(submissionPayload),
+      });
+      const apiData = await apiRes.json();
+      if (!apiRes.ok || !apiData?.success) {
+        throw new Error(apiData?.error || "Submission failed");
       }
 
       setIsSubmitted(true);
