@@ -36,7 +36,7 @@ export default function AdminLeadsPage() {
     setIsLoading(true);
     try {
       // Fetch via Edge-compatible Admin API endpoint (bypasses RLS via Service Role Key)
-      const apiRes = await fetch("/api/admin/leads");
+      const apiRes = await fetch("/api/admin/leads/");
       const apiData = await apiRes.json();
       if (apiRes.ok && apiData?.success) {
         setLeads(apiData.leads || []);
@@ -109,7 +109,7 @@ export default function AdminLeadsPage() {
     }
 
     try {
-      const res = await fetch("/api/admin/leads", {
+      const res = await fetch("/api/admin/leads/", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status: newStatus, table }),
@@ -131,7 +131,7 @@ export default function AdminLeadsPage() {
   async function handleDelete(id: string, table: "leads" | "callbacks") {
     if (!confirm(`Are you sure you want to delete this?`)) return;
     try {
-      const res = await fetch("/api/admin/leads", {
+      const res = await fetch("/api/admin/leads/", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, table }),

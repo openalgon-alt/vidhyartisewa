@@ -65,13 +65,34 @@ npm run build
 
 ### Deploy to Cloudflare Pages
 
+This project uses `@cloudflare/next-on-pages` with `wrangler.toml` (`pages_build_output_dir = ".vercel/output/static"` and `nodejs_compat`).
+
+**Option 1: Cloudflare Pages Git Integration (Dashboard)**
+- **Framework preset**: `Next.js`
+- **Build command**: `npm run pages:build`
+- **Build output directory**: `.vercel/output/static`
+- **Node version**: `20` (automatically read from `.node-version`)
+
+**Option 2: Wrangler CLI / GitHub Actions**
 ```bash
-# Build for Cloudflare Pages
+# Build for Cloudflare Pages (requires Linux/macOS/WSL)
 npm run pages:build
 
-# Deploy
-npx wrangler pages deploy .vercel/output/static --project-name=vidhyarthisewa-website
+# Preview locally with Wrangler
+npm run pages:dev
+
+# Deploy to Cloudflare Pages
+npx wrangler pages deploy .vercel/output/static --project-name=edubridge-website
 ```
+
+Configure these **Environment Variables / Secrets** in **Cloudflare Dashboard → Workers & Pages → Settings → Variables and Secrets** (for both Production and Preview), or via `npx wrangler pages secret put <KEY> --project-name=edubridge-website`:
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `SPARROW_SMS_TOKEN`
+- `SPARROW_SMS_IDENTITY`
+- `OTP_SECRET` (optional)
 
 ## Supabase Setup
 

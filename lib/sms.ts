@@ -231,8 +231,8 @@ export async function checkSparrowCredit(customToken?: string): Promise<{
   }
 
   const endpoints = [
-    `http://api.sparrowsms.com/v2/credit/?token=${encodeURIComponent(token)}`,
     `https://api.sparrowsms.com/v2/credit/?token=${encodeURIComponent(token)}`,
+    `http://api.sparrowsms.com/v2/credit/?token=${encodeURIComponent(token)}`,
   ];
 
   for (const url of endpoints) {
@@ -310,8 +310,8 @@ export async function sendSparrowSMS(
   }
 
   const endpoints = [
-    process.env.SPARROW_SMS_API_URL || "http://api.sparrowsms.com/v2/sms/",
-    "https://api.sparrowsms.com/v2/sms/",
+    process.env.SPARROW_SMS_API_URL || "https://api.sparrowsms.com/v2/sms/",
+    "http://api.sparrowsms.com/v2/sms/",
   ];
 
   let lastError = "";

@@ -3,16 +3,18 @@
 import { createClient } from "@supabase/supabase-js";
 import { sendLeadConfirmationSMS } from "@/lib/sms";
 
-// Initialize server-side Supabase client using Service Role Key (bypasses RLS for secure lead recording & admin view)
-const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "https://tauhscbkagspofmfbqlx.supabase.co";
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+// Initialize server-side Supabase client lazily per request for Edge Runtime compatibility
+function getSupabaseServer() {
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "https://tauhscbkagspofmfbqlx.supabase.co";
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 
-const supabaseServer = createClient(supabaseUrl, supabaseServiceKey, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-  },
-});
+  return createClient(supabaseUrl, supabaseServiceKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+}
 
 export interface LeadSubmissionPayload {
   name: string;
@@ -33,6 +35,7 @@ export async function submitNepalNursingLead(payload: LeadSubmissionPayload) {
       return { success: false, error: "Name and phone number are required." };
     }
 
+    const supabaseServer = getSupabaseServer();
     const { data, error } = await supabaseServer.from("leads").insert([
       {
         name: payload.name.trim(),
@@ -77,6 +80,7 @@ export async function submitNepalNursingLead(payload: LeadSubmissionPayload) {
  */
 export async function getAdminLeadsAndCallbacks() {
   try {
+    const supabaseServer = getSupabaseServer();
     const [leadsRes, callbacksRes] = await Promise.all([
       supabaseServer.from("leads").select("*").order("created_at", { ascending: false }),
       supabaseServer.from("callbacks").select("*").order("created_at", { ascending: false }),
@@ -112,6 +116,7 @@ export async function getAdminLeadsAndCallbacks() {
 export async function toggleAdminStatus(id: string, currentStatus: string, table: "leads" | "callbacks") {
   try {
     const newStatus = currentStatus === "contacted" ? "pending" : "contacted";
+    const supabaseServer = getSupabaseServer();
     const { error } = await supabaseServer.from(table).update({ status: newStatus }).eq("id", id);
     if (error) throw error;
     return { success: true, newStatus };
@@ -126,6 +131,7 @@ export async function toggleAdminStatus(id: string, currentStatus: string, table
  */
 export async function deleteAdminRecord(id: string, table: "leads" | "callbacks") {
   try {
+    const supabaseServer = getSupabaseServer();
     const { error } = await supabaseServer.from(table).delete().eq("id", id);
     if (error) throw error;
     return { success: true };
@@ -140,6 +146,7 @@ export async function deleteAdminRecord(id: string, table: "leads" | "callbacks"
  */
 export async function bulkUpdateAdminStatus(ids: string[], status: string, table: "leads" | "callbacks") {
   try {
+    const supabaseServer = getSupabaseServer();
     const { error } = await supabaseServer.from(table).update({ status }).in("id", ids);
     if (error) throw error;
     return { success: true };
@@ -154,6 +161,7 @@ export async function bulkUpdateAdminStatus(ids: string[], status: string, table
  */
 export async function bulkDeleteAdminRecords(ids: string[], table: "leads" | "callbacks") {
   try {
+    const supabaseServer = getSupabaseServer();
     const { error } = await supabaseServer.from(table).delete().in("id", ids);
     if (error) throw error;
     return { success: true };

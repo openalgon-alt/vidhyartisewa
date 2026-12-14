@@ -247,7 +247,7 @@ export function NepalNursingScholarshipsView({
 
     setIsSendingOtp(true);
     try {
-      const res = await fetch("/api/otp/send", {
+      const res = await fetch("/api/otp/send/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone: `${countryCode} ${cleanPhone}` }),
@@ -285,7 +285,7 @@ export function NepalNursingScholarshipsView({
 
     setIsVerifyingOtp(true);
     try {
-      const res = await fetch("/api/otp/verify", {
+      const res = await fetch("/api/otp/verify/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -401,7 +401,7 @@ export function NepalNursingScholarshipsView({
       };
 
       // Submit via Edge-compatible API route (uses Service Role Key on server to bypass RLS)
-      const apiRes = await fetch("/api/leads", {
+      const apiRes = await fetch("/api/leads/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(submissionPayload),

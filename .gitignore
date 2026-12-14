@@ -28,3 +28,9 @@ yarn-error.log*
 # Local env files
 .env*.local
 .env
+.dev.vars
+.dev.vars.*
+
+# Cloudflare / Vercel build artifacts
+/.vercel
+/.wrangler

@@ -13,13 +13,13 @@ export async function GET(req: NextRequest) {
   try {
     const hasToken = !!process.env.SPARROW_SMS_TOKEN;
     const identity = process.env.SPARROW_SMS_IDENTITY || null;
-    const apiUrl = process.env.SPARROW_SMS_API_URL || "http://api.sparrowsms.com/v2/sms/";
+    const apiUrl = process.env.SPARROW_SMS_API_URL || "https://api.sparrowsms.com/v2/sms/";
 
     if (!hasToken) {
       return NextResponse.json({
         configured: false,
         status: "missing_credentials",
-        message: "SPARROW_SMS_TOKEN is not set in environment variables (.env.local).",
+        message: "SPARROW_SMS_TOKEN is not set in environment variables (Cloudflare Pages secrets / .dev.vars / .env.local).",
         identity,
         apiUrl,
       });
