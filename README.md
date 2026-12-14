@@ -71,7 +71,7 @@ This project uses `@cloudflare/next-on-pages` with `wrangler.toml` (`pages_build
 - **Framework preset**: `Next.js`
 - **Build command**: `npm run pages:build`
 - **Build output directory**: `.vercel/output/static`
-- **Node version**: `20` (automatically read from `.node-version`)
+- **Node version**: `22` (automatically read from `.node-version`)
 
 **Option 2: Wrangler CLI / GitHub Actions**
 ```bash

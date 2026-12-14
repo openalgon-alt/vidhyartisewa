@@ -12,7 +12,7 @@
     "pages:deploy": "npm run pages:build && npx wrangler pages deploy .vercel/output/static"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
