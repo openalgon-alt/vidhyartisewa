@@ -240,8 +240,13 @@ export function NepalNursingScholarshipsView({
     setOtpError("");
     setOtpSuccess("");
     const cleanPhone = mobileNumber.replace(/\D/g, "");
-    if (cleanPhone.length < 9 || cleanPhone.length > 12) {
-      setOtpError("Please enter a valid 9-10 digit mobile number first.");
+    const normalizedDigits = cleanPhone.startsWith("0") && cleanPhone.length === 11 ? cleanPhone.slice(1) : cleanPhone;
+    if (countryCode === "+977" && !/^9[678]\d{8}$/.test(normalizedDigits)) {
+      setOtpError("Please enter a valid 10-digit Nepal mobile number (e.g. 98XXXXXXXX).");
+      return;
+    }
+    if (normalizedDigits.length < 10 || normalizedDigits.length > 12) {
+      setOtpError("Please enter a valid 10-digit mobile number first.");
       return;
     }
 
@@ -768,14 +773,14 @@ export function NepalNursingScholarshipsView({
                             }
                           }}
                           className={cn(
-                            "w-full h-11 sm:h-12 pl-10 pr-24 rounded-xl border text-xs sm:text-sm font-medium transition-all placeholder:text-slate-400",
+                            "w-full h-11 sm:h-12 pl-10 pr-28 rounded-xl border text-xs sm:text-sm font-medium transition-all placeholder:text-slate-400",
                             isPhoneVerified
                               ? "bg-emerald-50/40 border-emerald-300 text-slate-900"
                               : "border-slate-200/90 text-slate-800 bg-slate-50/60 hover:bg-slate-50 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
                           )}
                         />
 
-                        {/* Right Action: Verify / Resend / Change */}
+                        {/* Right Action: Get OTP / Resend / Change */}
                         <div className="absolute right-1.5 flex items-center">
                           {isPhoneVerified ? (
                             <button
@@ -789,10 +794,10 @@ export function NepalNursingScholarshipsView({
                             <button
                               type="button"
                               onClick={handleSendOtp}
-                              disabled={isSendingOtp || mobileNumber.replace(/\D/g, "").length < 9}
+                              disabled={isSendingOtp || mobileNumber.replace(/\D/g, "").length < 10}
                               className={cn(
-                                "h-8 sm:h-9 px-3 rounded-lg text-xs font-bold flex items-center gap-1 transition-all shadow-sm",
-                                mobileNumber.replace(/\D/g, "").length >= 9
+                                "h-8 sm:h-9 px-3 rounded-lg text-xs font-bold flex items-center gap-1 whitespace-nowrap transition-all shadow-sm",
+                                mobileNumber.replace(/\D/g, "").length >= 10
                                   ? "bg-teal-600 hover:bg-teal-700 text-white cursor-pointer active:scale-95"
                                   : "bg-slate-200 text-slate-400 cursor-not-allowed"
                               )}
@@ -805,7 +810,7 @@ export function NepalNursingScholarshipsView({
                               ) : otpSent ? (
                                 <span>Resend</span>
                               ) : (
-                                <span>Verify</span>
+                                <span>Get OTP</span>
                               )}
                             </button>
                           )}
@@ -817,6 +822,14 @@ export function NepalNursingScholarshipsView({
                       <p className="mt-1 text-[11px] text-teal-700 font-medium flex items-center gap-1">
                         <Sparkles className="w-3 h-3 text-teal-600 shrink-0" />
                         <span>Instant Nepal SMS verification via Sparrow SMS</span>
+                      </p>
+                    )}
+
+                    {/* Pre-OTP Error display (e.g., invalid number, 429, or SMS gateway error) */}
+                    {!otpSent && !isPhoneVerified && otpError && (
+                      <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1 font-medium">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
+                        <span>{otpError}</span>
                       </p>
                     )}
 

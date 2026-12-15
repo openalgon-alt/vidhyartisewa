@@ -30,17 +30,15 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Rate limiting: allow at most 4 OTP requests per phone per 10 minutes
+    // Rate limiting: allow at most 5 successful OTP dispatches per phone per 10 minutes
     const now = Date.now();
     const timestamps = (rateLimitMap.get(cleanDigits) || []).filter(t => now - t < 10 * 60 * 1000);
-    if (timestamps.length >= 4) {
+    if (timestamps.length >= 5) {
       return NextResponse.json({ 
         success: false, 
         error: "Too many OTP requests. Please wait a few minutes before trying again." 
       }, { status: 429 });
     }
-    timestamps.push(now);
-    rateLimitMap.set(cleanDigits, timestamps);
 
     // Generate 4-digit OTP
     const otp = generateOTP(4);
@@ -55,6 +53,10 @@ export async function POST(req: NextRequest) {
         error: sendRes.error || sendRes.message || "Failed to dispatch SMS code via gateway. Please check your number or try again later.",
       }, { status: 502 });
     }
+
+    // Record rate-limit timestamp only when SMS dispatch succeeded (or devMode fallback)
+    timestamps.push(now);
+    rateLimitMap.set(cleanDigits, timestamps);
 
     return NextResponse.json({
       success: true,
