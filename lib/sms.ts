@@ -230,14 +230,20 @@ export async function checkSparrowCredit(customToken?: string): Promise<{
     };
   }
 
-  const endpoints = [
-    `https://api.sparrowsms.com/v2/credit/?token=${encodeURIComponent(token)}`,
-    `http://api.sparrowsms.com/v2/credit/?token=${encodeURIComponent(token)}`,
-  ];
+  const endpoints = process.env.SPARROW_SMS_CREDIT_URL
+    ? [process.env.SPARROW_SMS_CREDIT_URL]
+    : [
+        `https://api.sparrowsms.com/v2/credit/?token=${encodeURIComponent(token)}`,
+        `http://api.sparrowsms.com/v2/credit/?token=${encodeURIComponent(token)}`,
+      ];
 
   for (const url of endpoints) {
     try {
-      const res = await fetch(url, { method: "GET" });
+      const headers: Record<string, string> = {};
+      if (process.env.SPARROW_SMS_PROXY_SECRET) {
+        headers["x-proxy-secret"] = process.env.SPARROW_SMS_PROXY_SECRET;
+      }
+      const res = await fetch(url, { method: "GET", headers });
       const rawText = await res.text();
       let data: any = {};
       try {
@@ -309,10 +315,12 @@ export async function sendSparrowSMS(
     };
   }
 
-  const endpoints = [
-    process.env.SPARROW_SMS_API_URL || "https://api.sparrowsms.com/v2/sms/",
-    "http://api.sparrowsms.com/v2/sms/",
-  ];
+  const endpoints = process.env.SPARROW_SMS_API_URL
+    ? [process.env.SPARROW_SMS_API_URL]
+    : [
+        "https://api.sparrowsms.com/v2/sms/",
+        "http://api.sparrowsms.com/v2/sms/",
+      ];
 
   let lastError = "";
   for (const url of endpoints) {
@@ -324,11 +332,16 @@ export async function sendSparrowSMS(
         text: message,
       });
 
+      const headers: Record<string, string> = {
+        "Content-Type": "application/x-www-form-urlencoded",
+      };
+      if (process.env.SPARROW_SMS_PROXY_SECRET) {
+        headers["x-proxy-secret"] = process.env.SPARROW_SMS_PROXY_SECRET;
+      }
+
       const res = await fetch(url, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
+        headers,
         body: body.toString(),
       });
 
