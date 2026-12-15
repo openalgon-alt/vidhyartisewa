@@ -48,10 +48,11 @@ export async function POST(req: NextRequest) {
     const sendRes = await sendSMS(phone, otp);
 
     if (!sendRes.success && !sendRes.devMode) {
+      // Use 422 instead of 502 so Cloudflare's proxy does not intercept and replace JSON with an HTML 502 page
       return NextResponse.json({
         success: false,
         error: sendRes.error || sendRes.message || "Failed to dispatch SMS code via gateway. Please check your number or try again later.",
-      }, { status: 502 });
+      }, { status: 422 });
     }
 
     // Record rate-limit timestamp only when SMS dispatch succeeded (or devMode fallback)

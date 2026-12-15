@@ -257,7 +257,13 @@ export function NepalNursingScholarshipsView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone: `${countryCode} ${cleanPhone}` }),
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: any = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(`SMS service returned an unexpected response (${res.status}). Please try again.`);
+      }
       if (!res.ok || !data.success) {
         throw new Error(data.error || "Failed to send OTP code.");
       }
@@ -299,7 +305,13 @@ export function NepalNursingScholarshipsView({
           verificationToken,
         }),
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: any = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(`Verification service returned an unexpected response (${res.status}). Please try again.`);
+      }
       if (!res.ok || !data.success) {
         throw new Error(data.error || "Invalid OTP code.");
       }
@@ -411,7 +423,13 @@ export function NepalNursingScholarshipsView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(submissionPayload),
       });
-      const apiData = await apiRes.json();
+      const rawText = await apiRes.text();
+      let apiData: any = {};
+      try {
+        apiData = JSON.parse(rawText);
+      } catch {
+        throw new Error(`Submission returned an unexpected response (${apiRes.status}). Please try again.`);
+      }
       if (!apiRes.ok || !apiData?.success) {
         throw new Error(apiData?.error || "Submission failed");
       }
