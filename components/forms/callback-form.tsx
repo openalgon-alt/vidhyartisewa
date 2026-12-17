@@ -21,6 +21,7 @@ import {
 // 1. Import your Supabase client and phone formatter
 import { createClient } from "@/lib/supabase-client";
 import { formatPhoneNumber } from "@/lib/utils";
+import { trackAdmissionLeadSubmitted } from "@/lib/tracking";
 
 const callbackSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -65,6 +66,8 @@ export function CallbackRequest() {
       }]);
 
       if (error) throw error;
+
+      trackAdmissionLeadSubmitted("Callback Request", "callback_modal");
 
       setIsSubmitted(true);
       

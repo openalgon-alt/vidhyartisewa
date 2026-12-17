@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { 
   MapPin, Globe, PhoneCall, GraduationCap, Clock, 
@@ -19,6 +19,12 @@ import {
 } from "@/components/ui/accordion";
 import { createClient } from "@/lib/supabase-client";
 import { formatPhoneNumber } from "@/lib/utils";
+import {
+  buildAttributionPreferences,
+  sanitizeUrl,
+  trackAdmissionLeadSubmitted,
+  trackCollegeProfileViewed,
+} from "@/lib/tracking";
 
 export interface EnrichedCourse {
   id: string;
@@ -91,6 +97,14 @@ export function CollegeProfileView({ college, courses, faqs }: CollegeProfilePro
   const [formError, setFormError] = useState("");
 
   const coursesSectionRef = useRef<HTMLDivElement>(null);
+  const lastTrackedSlugRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (college?.slug && lastTrackedSlugRef.current !== college.slug) {
+      lastTrackedSlugRef.current = college.slug;
+      trackCollegeProfileViewed(college.slug, college.name);
+    }
+  }, [college?.slug, college?.name]);
 
   const ugCourses = courses.filter((c) => c.degreeLevel === "UG");
   const pgCourses = courses.filter((c) => c.degreeLevel === "PG");
@@ -137,7 +151,7 @@ export function CollegeProfileView({ college, courses, faqs }: CollegeProfilePro
     setIsSubmitting(true);
     try {
       const supabase = createClient();
-      const currentUrl = typeof window !== "undefined" ? window.location.href : `https://vidhyarthisewa.org/colleges/${college.slug}/`;
+      const currentUrl = typeof window !== "undefined" ? sanitizeUrl(window.location.href) : `https://vidhyarthisewa.com/colleges/${college.slug}/`;
       const selectedCourseName = modalCourse || "General Admission Counseling";
 
       const matchedCourseObj = courses.find((c) => c.name === selectedCourseName);
@@ -152,8 +166,10 @@ export function CollegeProfileView({ college, courses, faqs }: CollegeProfilePro
           primary: selectedCourseName,
           course_id: matchedCourseObj?.id || null,
           course_name: selectedCourseName,
+          enquiry_type: "admission",
         },
         preferences: {
+          ...buildAttributionPreferences(currentUrl),
           colleges: [college.name],
           college_id: college.id,
           college_slug: college.slug,
@@ -165,6 +181,8 @@ export function CollegeProfileView({ college, courses, faqs }: CollegeProfilePro
 
       const { error } = await supabase.from("leads").insert([submissionData]);
       if (error) throw error;
+
+      trackAdmissionLeadSubmitted(selectedCourseName, "college_profile_modal", college.name);
 
       setIsSubmitted(true);
     } catch (err: any) {

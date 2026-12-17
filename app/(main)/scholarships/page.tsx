@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { createClient } from "@/lib/supabase-client";
+import { trackScholarshipFormOpened, trackScholarshipLeadSubmitted } from "@/lib/tracking";
 
 // Indian States and Major Districts Data
 const STATES_AND_DISTRICTS: Record<string, string[]> = {
@@ -146,6 +147,9 @@ export default function ScholarshipsPage() {
         throw error;
       }
 
+      // Fire conversion event ONLY when Supabase confirms insert succeeded
+      trackScholarshipLeadSubmitted(selectedProgram, data.preferredStudyCity);
+
       setIsSubmitSuccess(true);
       setSelectedProgram(null);
       reset();
@@ -177,6 +181,7 @@ export default function ScholarshipsPage() {
   const openApplyModal = (program: "MBA" | "MCA") => {
     setSelectedProgram(program);
     setValue("specialization", ""); // Clear any previous specialization selections
+    trackScholarshipFormOpened("mba_mca_modal", program);
   };
 
   const closeApplyModal = () => {

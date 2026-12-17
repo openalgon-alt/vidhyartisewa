@@ -78,20 +78,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
-      <body className="font-sans antialiased">
-        <ScrollProgress />
-        <Navigation />
-        <main>{children}</main>
-        <Footer />
-        
-        {/* ADDED: A wrapper to hide ALL floating widgets when printing */}
-        <div className="print:hidden">
-          <WhatsAppButton />
-          <CallbackRequest />
-        </div>
-        
-      </body>
-    </html>
+    <div className={`${inter.variable} ${playfair.variable} font-sans antialiased`}>
+      <ScrollProgress />
+      <Navigation />
+      <main>{children}</main>
+      <Footer />
+
+      {/* ADDED: A wrapper to hide ALL floating widgets when printing */}
+      <div className="print:hidden">
+        <WhatsAppButton />
+        <CallbackRequest />
+      </div>
+    </div>
   );
 }

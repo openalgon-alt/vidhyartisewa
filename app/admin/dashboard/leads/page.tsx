@@ -634,6 +634,46 @@ export default function AdminLeadsPage() {
                 </div>
               </section>
 
+              {/* Attribution & Campaign Tracking */}
+              {(() => {
+                const pref = typeof selectedLead.preferences === 'string' ? JSON.parse(selectedLead.preferences) : (selectedLead.preferences || {});
+                const attr = pref.attribution || {};
+                const gclid = pref.gclid || attr.gclid;
+                const gbraid = pref.gbraid || attr.gbraid;
+                const wbraid = pref.wbraid || attr.wbraid;
+                const utmSource = pref.utm_source || attr.utm_source;
+                const utmMedium = pref.utm_medium || attr.utm_medium;
+                const utmCampaign = pref.utm_campaign || attr.utm_campaign;
+                const utmTerm = pref.utm_term || attr.utm_term;
+                const utmContent = pref.utm_content || attr.utm_content;
+                const landingUrl = pref.landing_page_url || attr.landing_page_url || pref.page_url;
+                const referrerUrl = pref.referrer_url || attr.referrer_url;
+
+                if (!gclid && !gbraid && !wbraid && !utmSource && !utmCampaign && !landingUrl && !referrerUrl) {
+                  return null;
+                }
+
+                return (
+                  <section>
+                    <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2 mb-4">
+                      <Award className="w-4 h-4" /> Advertising Attribution
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 p-5 rounded-2xl border border-slate-100 text-xs">
+                      {utmSource && <div><span className="text-slate-500">UTM Source:</span> <strong className="text-slate-800">{utmSource}</strong></div>}
+                      {utmMedium && <div><span className="text-slate-500">UTM Medium:</span> <strong className="text-slate-800">{utmMedium}</strong></div>}
+                      {utmCampaign && <div><span className="text-slate-500">UTM Campaign:</span> <strong className="text-slate-800">{utmCampaign}</strong></div>}
+                      {utmTerm && <div><span className="text-slate-500">UTM Term:</span> <strong className="text-slate-800">{utmTerm}</strong></div>}
+                      {utmContent && <div><span className="text-slate-500">UTM Content:</span> <strong className="text-slate-800">{utmContent}</strong></div>}
+                      {gclid && <div><span className="text-slate-500">GCLID:</span> <strong className="text-slate-800 font-mono break-all">{gclid}</strong></div>}
+                      {gbraid && <div><span className="text-slate-500">GBRAID:</span> <strong className="text-slate-800 font-mono break-all">{gbraid}</strong></div>}
+                      {wbraid && <div><span className="text-slate-500">WBRAID:</span> <strong className="text-slate-800 font-mono break-all">{wbraid}</strong></div>}
+                      {landingUrl && <div className="md:col-span-2"><span className="text-slate-500">Landing Page:</span> <strong className="text-slate-800 break-all">{landingUrl}</strong></div>}
+                      {referrerUrl && <div className="md:col-span-2"><span className="text-slate-500">Referrer:</span> <strong className="text-slate-800 break-all">{referrerUrl}</strong></div>}
+                    </div>
+                  </section>
+                );
+              })()}
+
               {/* Message */}
               {selectedLead.message && (
                 <section>

@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 // 1. Import your new Supabase client and utility
 import { createClient } from "@/lib/supabase-client";
 import { formatPhoneNumber } from "@/lib/utils";
+import { buildAttributionPreferences, sanitizeUrl, trackAdmissionLeadSubmitted } from "@/lib/tracking";
 import { PARTNER_COLLEGES, COURSE_CATEGORIES } from "@/lib/data";
 
 const stepSchemas = [
@@ -107,6 +108,8 @@ export function CounselingForm() {
     const supabase = createClient();
 
     try {
+      const currentUrl = typeof window !== "undefined" ? sanitizeUrl(window.location.href) : "";
+
       // Format the data into our clean JSON structure
       const submissionData = {
         name: data.name,
@@ -123,8 +126,10 @@ export function CounselingForm() {
           primary: data.primary_interest,
           secondary: data.secondary_interest,
           budget: data.budget_range,
+          enquiry_type: "admission",
         },
         preferences: {
+          ...buildAttributionPreferences(currentUrl),
           colleges: selectedColleges,
           location: data.location_preference,
           hostel: data.hostel_required,
@@ -137,6 +142,12 @@ export function CounselingForm() {
       const { error } = await supabase.from("leads").insert([submissionData]);
 
       if (error) throw error;
+
+      trackAdmissionLeadSubmitted(
+        data.primary_interest || "General Counseling",
+        "counseling_form",
+        selectedColleges[0]
+      );
 
       setIsSubmitted(true);
     } catch (error) {

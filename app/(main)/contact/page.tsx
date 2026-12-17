@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { COURSE_CATEGORIES } from "@/lib/data";
 import { createClient } from "@/lib/supabase-client";
 import { formatPhoneNumber } from "@/lib/utils";
+import { buildAttributionPreferences, sanitizeUrl, trackAdmissionLeadSubmitted } from "@/lib/tracking";
 
 export default function ContactPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -46,13 +47,20 @@ export default function ContactPage() {
     const supabase = createClient();
 
     try {
+      const currentUrl = typeof window !== "undefined" ? sanitizeUrl(window.location.href) : "";
       const submissionData = {
         name: data.name,
         phone: formatPhoneNumber(data.phone as string),
         email: data.email,
         city: "Not Provided (Contact Form)",
-        interests: { primary: data.course || "Not specified" },
-        preferences: { colleges: data.college ? [data.college] : [] },
+        interests: {
+          primary: data.course || "Not specified",
+          enquiry_type: "admission",
+        },
+        preferences: {
+          ...buildAttributionPreferences(currentUrl),
+          colleges: data.college ? [data.college] : [],
+        },
         message: data.message,
         status: "pending",
         created_at: new Date().toISOString(),
@@ -60,6 +68,13 @@ export default function ContactPage() {
 
       const { error } = await supabase.from("leads").insert([submissionData]);
       if (error) throw error;
+
+      trackAdmissionLeadSubmitted(
+        (data.course as string) || "General Contact",
+        "contact_page",
+        (data.college as string) || undefined
+      );
+
       setIsSubmitted(true);
     } catch (error) {
       console.error("Error submitting contact form:", error);

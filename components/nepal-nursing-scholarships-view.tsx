@@ -13,6 +13,13 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase-client";
 import { formatPhoneNumber, cn } from "@/lib/utils";
+import {
+  buildAttributionPreferences,
+  getStoredAttribution,
+  sanitizeUrl,
+  trackScholarshipFormOpened,
+  trackScholarshipLeadSubmitted,
+} from "@/lib/tracking";
 
 // Course Model for the landing page
 export interface TargetCourse {
@@ -131,25 +138,15 @@ export function NepalNursingScholarshipsView({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [formError, setFormError] = useState("");
-  const [utmParams, setUtmParams] = useState({
-    utm_source: "",
-    utm_medium: "",
-    utm_campaign: "",
-    gclid: ""
-  });
+  const hasTrackedFormOpenRef = useRef(false);
+  const hasTrackedLeadSubmitRef = useRef(false);
 
-  // Track UTMs from URL on mount
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const searchParams = new URLSearchParams(window.location.search);
-      setUtmParams({
-        utm_source: searchParams.get("utm_source") || "direct_nepal_portal",
-        utm_medium: searchParams.get("utm_medium") || "organic",
-        utm_campaign: searchParams.get("utm_campaign") || "nursing_scholarships_india",
-        gclid: searchParams.get("gclid") || ""
-      });
+  const markFormOpened = (source: string, courseName?: string) => {
+    if (!hasTrackedFormOpenRef.current) {
+      hasTrackedFormOpenRef.current = true;
+      trackScholarshipFormOpened(source, courseName || interestedCourse);
     }
-  }, []);
+  };
 
   // Hero Interactive Quick Calculator state
   const [heroCourse, setHeroCourse] = useState("B.Sc. Nursing");
@@ -179,6 +176,7 @@ export function NepalNursingScholarshipsView({
 
   const handleClaimFromPopup = () => {
     closePopup();
+    markFormOpened("delayed_popup", heroCourse);
     scrollToForm(heroCourse, undefined, heroPcb);
   };
 
@@ -204,6 +202,7 @@ export function NepalNursingScholarshipsView({
     if (pcbVal) {
       setPcbScore(pcbVal);
     }
+    markFormOpened("cta_scroll", courseName);
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -375,7 +374,8 @@ export function NepalNursingScholarshipsView({
 
     setIsSubmitting(true);
     try {
-      const currentUrl = typeof window !== "undefined" ? window.location.href : "https://vidhyarthisewa.org/nepal/nursing-scholarships-india";
+      const currentUrl = typeof window !== "undefined" ? sanitizeUrl(window.location.href) : "https://vidhyarthisewa.com/nepal/nursing-scholarships-india/";
+      const attr = getStoredAttribution();
 
       const submissionPayload = {
         name: fullName.trim(),
@@ -398,6 +398,7 @@ export function NepalNursingScholarshipsView({
           course_name: interestedCourse,
         },
         preferences: {
+          ...buildAttributionPreferences(currentUrl),
           colleges: preferredCollege ? [preferredCollege] : ["Top Bangalore Nursing Colleges"],
           preferred_colleges: preferredCollege ? [preferredCollege] : ["Top Bangalore Nursing Colleges"],
           location: "Bangalore, India",
@@ -406,11 +407,9 @@ export function NepalNursingScholarshipsView({
           phone_verified: true,
           verified_signature: verifiedSignature,
           country_code: countryCode,
-          page_url: currentUrl,
-          utm_source: utmParams.utm_source,
-          utm_medium: utmParams.utm_medium,
-          utm_campaign: utmParams.utm_campaign,
-          gclid: utmParams.gclid,
+          utm_source: attr.utm_source || "direct_nepal_portal",
+          utm_medium: attr.utm_medium || "organic",
+          utm_campaign: attr.utm_campaign || "nursing_scholarships_india",
         },
         message: `[NEPAL NURSING SCHOLARSHIP ENQUIRY - OTP VERIFIED ✓] Student: ${fullName.trim()} from Nepal. Course: ${interestedCourse}. PCB Score: ${pcbScore.trim()}. Preferred College: ${preferredCollege || "Any Top Bangalore Nursing College"}. Contact: ${countryCode} ${cleanPhone}. Applied via /nepal/nursing-scholarships-india.`,
         status: "pending",
@@ -430,8 +429,14 @@ export function NepalNursingScholarshipsView({
       } catch {
         throw new Error(`Submission returned an unexpected response (${apiRes.status}). Please try again.`);
       }
-      if (!apiRes.ok || !apiData?.success) {
+      if (!apiRes.ok || !apiData?.success || (Array.isArray(apiData.data) && apiData.data.length === 0)) {
         throw new Error(apiData?.error || "Submission failed");
+      }
+
+      // Fire primary Google Ads conversion ONLY after Supabase confirms the lead is saved
+      if (!hasTrackedLeadSubmitRef.current) {
+        hasTrackedLeadSubmitRef.current = true;
+        trackScholarshipLeadSubmitted(interestedCourse, preferredCollege || undefined);
       }
 
       setIsSubmitted(true);
@@ -718,6 +723,8 @@ export function NepalNursingScholarshipsView({
                       setFullName("");
                       setMobileNumber("");
                       setPcbScore("");
+                      hasTrackedFormOpenRef.current = false;
+                      hasTrackedLeadSubmitRef.current = false;
                       handleChangePhone();
                     }}
                     className="w-full sm:w-auto px-5 py-2.5 sm:py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm cursor-pointer"
@@ -728,7 +735,11 @@ export function NepalNursingScholarshipsView({
               </div>
             ) : (
               /* Active Form */
-              <form onSubmit={handleFormSubmit} className="space-y-4 sm:space-y-5">
+              <form
+                onSubmit={handleFormSubmit}
+                onFocusCapture={() => markFormOpened("form_interaction")}
+                className="space-y-4 sm:space-y-5"
+              >
                 
                 <div className="grid sm:grid-cols-2 gap-3.5 sm:gap-4">
                   

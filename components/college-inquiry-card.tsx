@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase-client";
 import { formatPhoneNumber } from "@/lib/utils";
+import { buildAttributionPreferences, sanitizeUrl, trackAdmissionLeadSubmitted } from "@/lib/tracking";
 
 interface CollegeInquiryCardProps {
   collegeName: string;
@@ -40,6 +41,7 @@ export function CollegeInquiryCard({ collegeName, courses = [] }: CollegeInquiry
     setIsSubmitting(true);
     try {
       const supabase = createClient();
+      const currentUrl = typeof window !== "undefined" ? sanitizeUrl(window.location.href) : "";
       const submissionData = {
         name: name.trim(),
         phone: formatPhoneNumber(cleanedPhone),
@@ -48,8 +50,10 @@ export function CollegeInquiryCard({ collegeName, courses = [] }: CollegeInquiry
         academic_info: {},
         interests: {
           primary: selectedCourse || "General College Admission",
+          enquiry_type: "admission",
         },
         preferences: {
+          ...buildAttributionPreferences(currentUrl),
           colleges: [collegeName],
         },
         message: `Direct inquiry from ${collegeName} page for course: ${selectedCourse || "Any"}`,
@@ -58,6 +62,12 @@ export function CollegeInquiryCard({ collegeName, courses = [] }: CollegeInquiry
 
       const { error } = await supabase.from("leads").insert([submissionData]);
       if (error) throw error;
+
+      trackAdmissionLeadSubmitted(
+        selectedCourse || "General College Admission",
+        "college_inquiry_card",
+        collegeName
+      );
 
       setIsSubmitted(true);
     } catch (err: any) {
